@@ -1,0 +1,61 @@
+# Neko - Android (redroid) Example
+#
+# Runs Android 15 in a redroid container and streams it to the browser through
+# Neko. scrcpy, inside the Neko container, shows the Android screen full screen
+# and sends your taps, swipes and typing back to Android over adb.
+#
+# Host requirements (Linux only, x86_64):
+#   - the binder kernel module: sudo modprobe binder_linux devices="binder,hwbinder,vndbinder"
+#     (on Ubuntu: sudo apt install linux-modules-extra-$(uname -r) first)
+#   - Docker with the compose plugin
+#
+# Start it from this folder with:  docker compose up -d --build
+services:
+  redroid:
+    image: "redroid/redroid:15.0.0_64only-latest"
+    restart: "unless-stopped"
+    # redroid needs privileged mode to use binder and mount its partitions.
+    privileged: true
+    volumes:
+      # Android's /data: installed apps and settings survive restarts.
+      - "./android-data:/data"
+    # The screen size and frame rate match NEKO_DESKTOP_SCREEN below, so
+    # nothing is scaled on the way to the browser.
+    command:
+      - "androidboot.redroid_width=720"
+      - "androidboot.redroid_height=1280"
+      - "androidboot.redroid_dpi=320"
+      - "androidboot.redroid_fps=30"
+      # "guest" renders in software. Use "host" if the server has a GPU and
+      # /dev/dri is passed through.
+      - "androidboot.redroid_gpu_mode=guest"
+    # No ports: adb (5555) must stay on the internal network, reachable only by
+    # Neko. Anyone who can reach adb controls the device.
+
+  neko:
+    build:
+      context: "../../apps/android"
+    image: "neko-android:local"
+    restart: "unless-stopped"
+    shm_size: "1gb"
+    depends_on:
+      - redroid
+    ports:
+      - "8084:8080"
+      - "52000-52100:52000-52100/udp"
+    environment:
+      # Portrait screen added by the android image, the same size as redroid's.
+      NEKO_DESKTOP_SCREEN: "720x1280@30"
+      ANDROID_SERIAL: "redroid:5555"
+      # Optional scrcpy settings:
+      # SCRCPY_AUDIO: "1"           # stream Android audio too
+      # SCRCPY_MAX_FPS: "30"
+      # SCRCPY_BIT_RATE: "4M"       # local only, so this costs no bandwidth
+      # SCRCPY_ARGS: ""             # any extra scrcpy flags
+      NEKO_MEMBER_MULTIUSER_USER_PASSWORD: "change-me-user"
+      NEKO_MEMBER_MULTIUSER_ADMIN_PASSWORD: "change-me-admin"
+      NEKO_WEBRTC_EPR: "52000-52100"
+      NEKO_WEBRTC_ICELITE: "1"
+      # Set this to the server's public IP address.
+      # See: https://neko.m1k1o.net/docs/v3/configuration/webrtc#nat1to1
+      NEKO_WEBRTC_NAT1TO1: "<your-server-IP>"
