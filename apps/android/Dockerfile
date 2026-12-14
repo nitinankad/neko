@@ -44,4 +44,5 @@ ENV ADB=/opt/scrcpy/adb \
 COPY supervisord.conf /etc/neko/supervisord/android.conf
 COPY openbox.xml /etc/neko/openbox.xml
 COPY run-scrcpy.sh /usr/local/bin/run-scrcpy.sh
-RUN chmod +x /usr/local/bin/run-scrcpy.sh
+COPY run-app.sh /usr/local/bin/run-app.sh
+RUN chmod +x /usr/local/bin/run-scrcpy.sh /usr/local/bin/run-app.sh

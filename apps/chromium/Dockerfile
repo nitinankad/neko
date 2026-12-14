@@ -7,7 +7,7 @@ COPY ./widevinecdm.sh /widevine.sh
 # install neko chromium
 RUN set -eux; \
     apt-get update; \
-    apt-get install -y --no-install-recommends chromium chromium-common chromium-sandbox openbox; \
+    apt-get install -y --no-install-recommends chromium chromium-common chromium-sandbox openbox jq; \
     #
     # install widevine module (only for amd64)
     CHROMIUM_DIR="/usr/lib/chromium"; \
@@ -33,4 +33,6 @@ RUN set -eux; \
 COPY supervisord.conf /etc/neko/supervisord/chromium.conf
 COPY --chown=neko preferences.json /home/neko/.config/chromium/Default/Preferences
 COPY policies.json /etc/chromium/policies/managed/policies.json
+COPY policies.json /etc/neko/chromium-policies.json
+COPY --chmod=755 run-chromium.sh /usr/local/bin/run-chromium.sh
 COPY openbox.xml /etc/neko/openbox.xml

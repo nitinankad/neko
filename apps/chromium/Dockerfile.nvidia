@@ -12,7 +12,7 @@ RUN set -eux; \
     # and nvidia base is ubuntu not debian
     add-apt-repository ppa:xtradeb/apps; \
     apt-get update; \
-    apt-get install -y --no-install-recommends xz-utils chromium openbox; \
+    apt-get install -y --no-install-recommends xz-utils chromium openbox jq; \
     #
     # install widevine module
     CHROMIUM_DIR="/usr/lib/chromium"; \
@@ -29,4 +29,6 @@ RUN set -eux; \
 COPY supervisord.nvidia.conf /etc/neko/supervisord/chromium.conf
 COPY --chown=neko preferences.json /home/neko/.config/chromium/Default/Preferences
 COPY policies.json /etc/chromium/policies/managed/policies.json
+COPY policies.json /etc/neko/chromium-policies.json
+COPY --chmod=755 run-chromium.sh /usr/local/bin/run-chromium.sh
 COPY openbox.xml /etc/neko/openbox.xml

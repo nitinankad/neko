@@ -255,6 +255,26 @@ The ID of the extension can be found in the URL of the extension in the Chrome W
 }
 ```
 
+## Locking Chromium to One Website {#lock-to-website}
+
+The `chromium` image can open a single website in kiosk mode, with no address bar, tabs or menus, and block every other site. This is useful when you share a room so people can try one website.
+
+```yaml title="docker-compose.yaml"
+services:
+  neko:
+    image: "ghcr.io/m1k1o/neko/chromium:latest"
+    environment:
+      START_URL: "https://example.com/"
+      # Optional: sites the browser may visit, separated by commas. Defaults to
+      # the host of START_URL (subdomains included). Add the sites of any login
+      # or payment pages the website redirects to.
+      URL_ALLOWLIST: "example.com, accounts.example-login.com"
+```
+
+The allowlist uses Chromium's [URL filter format](https://support.google.com/chrome/a/answer/9942583). Set `URL_ALLOWLIST` to `*` to open `START_URL` without blocking other sites. Without `START_URL` or `URL_ALLOWLIST`, the browser starts as usual.
+
+Keep the `openinapp` plugin disabled (the default), as it lets the host open any link in the browser.
+
 ## DRM for ARM64 {#arm64-drm}
 
 To stream protected contents, Google’s content protection system, Widevine, is required. However, its support for AArch64 systems is limited and it does not come natively during browser installation. To workaround, a copy of Widevine for ARM64 is obtained and installed from ChromeOS. However, further configuration is needed to function properly.
