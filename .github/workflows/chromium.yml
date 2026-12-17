@@ -1,0 +1,56 @@
+name: Publish the Chromium image
+
+# Builds the Chromium image, and nothing else. Its tags start with "chromium-" so they don't clash
+# with upstream's version tags, which would also start all of upstream's release workflows.
+#
+#   git tag chromium-v1 && git push origin chromium-v1
+#
+# publishes ghcr.io/<owner>/neko/chromium:v1.
+on:
+  push:
+    tags:
+      - 'chromium-v*'
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    name: Build and publish
+    runs-on: ubuntu-latest
+    env:
+      REPOSITORY: ghcr.io/${{ github.repository }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Log in to the Container registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # From this repository, not upstream's published one: TestLlama needs this fork's changes to it.
+      - name: Build the base image
+        run: ./build -y -t "${GITHUB_REF_NAME#chromium-}"
+
+      - name: Build and push the Chromium image
+        run: ./build -y --push -t "${GITHUB_REF_NAME#chromium-}" -a chromium
+
+      - name: Show the environment variables
+        run: |
+          image="$REPOSITORY/chromium"
+          # Ask the registry: when buildx pushes, the image never lands in the local docker, so docker image
+          # inspect has nothing to read.
+          digest=$(docker buildx imagetools inspect "$image:${GITHUB_REF_NAME#chromium-}" | awk '/^Digest:/ { print $2 }')
+          if [ -z "$digest" ]; then
+            echo "::error::Could not read the digest of $image"
+            exit 1
+          fi
+          {
+            echo '```'
+            echo "NEKO_IMAGE=$image@$digest"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
