@@ -1,0 +1,50 @@
+name: Publish the Android image
+
+# Builds the Android (redroid) image, and nothing else. Its tags start with "android-" so they don't clash
+# with upstream's version tags, which would also start all of upstream's release workflows.
+#
+#   git tag android-v1 && git push origin android-v1
+#
+# publishes ghcr.io/<owner>/neko/android:v1.
+on:
+  push:
+    tags:
+      - 'android-v*'
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    name: Build and publish
+    runs-on: ubuntu-latest
+    env:
+      REPOSITORY: ghcr.io/${{ github.repository }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Log in to the Container registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # From this repository, not upstream's published one: the Android app needs this fork's changes to it.
+      - name: Build the base image
+        run: ./build -y -t "${GITHUB_REF_NAME#android-}"
+
+      - name: Build and push the Android image
+        run: ./build -y --push -t "${GITHUB_REF_NAME#android-}" -a android
+
+      - name: Show the environment variables
+        run: |
+          tag="${GITHUB_REF_NAME#android-}"
+          digest() { docker image inspect -f '{{index .RepoDigests 0}}' "$REPOSITORY/$1:$tag"; }
+          {
+            echo '```'
+            echo "NEKO_ANDROID_IMAGE=$(digest android)"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
