@@ -32,12 +32,13 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # From this repository, not upstream's published one: the QEMU app is built on this fork's base, like the Android one.
-      - name: Build the base image
-        run: ./build -y -t "${GITHUB_REF_NAME#qemu-}"
-
+      # On upstream's published base image: this fork changes nothing in the base, only apps, so building it
+      # again here would add a long build that can only differ by breaking. If the fork ever changes the base
+      # (server, client, runtime or utils), build it first, as the Android workflow does.
       - name: Build and push the QEMU image
-        run: ./build -y --push -t "${GITHUB_REF_NAME#qemu-}" -a qemu
+        run: ./build -y --push -t "${GITHUB_REF_NAME#qemu-}" -a qemu -b "${BASE_IMAGE}"
+        env:
+          BASE_IMAGE: ghcr.io/m1k1o/neko/base:latest
 
       - name: Show the environment variables
         run: |
