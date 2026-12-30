@@ -1,0 +1,42 @@
+# Neko - QEMU (Windows) Example
+#
+# Runs an old version of Windows in QEMU, full screen in Neko. The image holds
+# no operating system: it boots the bundle folder mounted at /vm, here ./winxp,
+# with its disk.qcow2 and machine.conf. Make the disk first, see README.md.
+#
+# Every start is a fresh boot of the clean disk (QEMU's -snapshot), so the
+# bundle is mounted read-only and many rooms can share one.
+#
+# Host requirements (Linux, x86_64):
+#   - KVM: /dev/kvm, readable and writable by everyone, see README.md
+#   - Docker with the compose plugin
+#
+# Start it from this folder with:  docker compose up -d --build
+services:
+  neko:
+    build:
+      context: "../../apps/qemu"
+    image: "neko-qemu:local"
+    restart: "unless-stopped"
+    shm_size: "1gb"
+    devices:
+      - "/dev/kvm:/dev/kvm"
+    volumes:
+      - "./winxp:/vm:ro"
+    ports:
+      - "8085:8080"
+      - "52000-52100:52000-52100/udp"
+    environment:
+      # 4:3 mode added by the qemu image. Set the same resolution inside XP, so
+      # nothing is scaled on the way to the browser.
+      NEKO_DESKTOP_SCREEN: "1024x768@30"
+      # Any setting of machine.conf can be changed here too, see
+      # apps/qemu/run-qemu.sh, such as:
+      # QEMU_MEM: "512"
+      NEKO_MEMBER_MULTIUSER_USER_PASSWORD: "change-me-user"
+      NEKO_MEMBER_MULTIUSER_ADMIN_PASSWORD: "change-me-admin"
+      NEKO_WEBRTC_EPR: "52000-52100"
+      NEKO_WEBRTC_ICELITE: "1"
+      # Set this to the server's public IP address.
+      # See: https://neko.m1k1o.net/docs/v3/configuration/webrtc#nat1to1
+      NEKO_WEBRTC_NAT1TO1: "<your-server-IP>"

@@ -1,0 +1,4 @@
+# disks and installers: large, and licensed
+*.qcow2
+*.iso
+*.img
